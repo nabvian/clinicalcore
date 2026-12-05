@@ -164,7 +164,7 @@ function issueItem(issue) {
 }
 
 function formulaText(r) {
-  return { gpla: r.gpla, gpal: r.gpal, gtpal: r.gtpal }[state.order];
+  return { gpla: r.gpla, gpal: r.gpal, gtpal: r.gtpal, tpal: r.tpal }[state.order];
 }
 
 function renderCard(reading) {
@@ -176,10 +176,13 @@ function renderCard(reading) {
   if (f) {
     const value = { G: f.g, T: f.t, P: f.notation === 'gtpal' ? f.p : f.para, A: f.a, L: f.l };
     const letters = f.notation === 'gtpal' ? 'GTPAL' : state.order === 'gpal' ? 'GPAL' : 'GPLA';
-    const parts = [...letters].map(k => [k, value[k]])
-      .filter(([, v]) => v !== null)
-      .map(([k, v]) => `${k}${v}`)
-      .join(' ');
+    const show = v => v ?? '?';
+    const parts = f.notation === 'gtpal' && state.order === 'tpal'
+      ? `G${show(f.g)} P${show(f.t)}-${show(f.p)}-${show(f.a)}-${show(f.l)}`
+      : [...letters].map(k => [k, value[k]])
+        .filter(([, v]) => v !== null)
+        .map(([k, v]) => `${k}${v}`)
+        .join(' ');
     pills.push(el('span', { class: 'pill formula' }, el('small', {}, t('card.formula')), parts));
   }
   if (reading.current) {
@@ -336,6 +339,12 @@ async function start() {
   $('#order').addEventListener('change', e => {
     state.order = e.target.value;
     save(KEYS.order, state.order);
+    if (state.order === 'tpal' && state.viability !== 24) {
+      state.viability = 24;
+      save(KEYS.viability, state.viability);
+      $('#viability').value = '24';
+      toast(t('toast.tpal_cutoff'));
+    }
     update();
   });
 
